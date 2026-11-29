@@ -104,7 +104,10 @@ class Base(unittest.TestCase):
         self.tg = FakeTelegram()
         app = App(config.Config(data if data is not None else CONF), http_api.Router(), scheduler.Scheduler("UTC"), capabilities.Capabilities(),
                   store.Store(tempfile.mkdtemp()), None, self.tg)
+        before = len(app.text_hooks)
         nodes.register(app)
+        for hook in app.text_hooks[before:]:  # one shared list for the whole app, so take this test's hook back out afterwards
+            self.addCleanup(app.text_hooks.remove, hook)
         return app
 
     def ask(self, text, data=None):
@@ -315,8 +318,7 @@ class Routing(Base):
         seen = []
         h.send, h.dispatch, h.fresh_data = (lambda *a, **k: None), (lambda *a: seen.append("dispatch")), (lambda: None)
         ci.classify = lambda text: (seen.append("classify") or ("server", "stub"))
-        hook = app.text_hooks[0]
-        bot.TEXT_HOOKS.append(hook)
+        self.assertIs(bot.TEXT_HOOKS, app.text_hooks)  # the bot reads the same list the module added to
         try:
             bot.route("how is node 2")
             self.assertEqual(seen, [])
@@ -324,7 +326,6 @@ class Routing(Base):
             bot.route("server status")
             self.assertEqual(seen, ["classify", "dispatch"])  # the old path, untouched
         finally:
-            bot.TEXT_HOOKS.remove(hook)
             for k, v in saved.items():
                 setattr(ci if k == "classify" else h, k, v)
 

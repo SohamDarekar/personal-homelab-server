@@ -53,3 +53,9 @@ support:                      # shown in the journal's "if it feels like too muc
 #   disk: 90                  # percent full
 #   memory: 92                # percent used
 #   fails: 2                  # checks in a row (5 minutes apart) before it alerts
+
+# Home Assistant (optional): your smart home from Telegram and the morning brief. Also add a long-lived access token to .env as HL_HA_TOKEN
+# (Home Assistant: your profile, Security, Long-lived access tokens). Every change asks Yes or No first.
+# homeassistant:
+#   url: http://192.168.1.20:8123
+#   allow_unlock: false            # true lets Telegram unlock locks and open garage doors and gates (it still asks first)
