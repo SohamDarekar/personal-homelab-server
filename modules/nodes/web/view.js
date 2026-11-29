@@ -4,7 +4,7 @@
 (function () {
   const anchor = document.getElementById('server-body');
   if (!anchor || document.getElementById('nodes-body')) return;
-  anchor.insertAdjacentHTML('afterend', '<div id="nodes-body"></div><div id="nodes-ai"></div>');
+  anchor.insertAdjacentHTML('afterend', '<div id="nodes-body"></div>');
 
   const feel = (t) => (t < 60 ? 'cool' : t < 80 ? 'warm' : 'hot');
   const MB = (b) => Math.round(b / 2 ** 20) + ' MB';
@@ -43,26 +43,6 @@
     if (n.checks?.length) h += `<div class="card sec"><h3>Services</h3>${n.checks.map((c) => `<div class="srow"><i class="dot ${c.up ? 'ok' : 'bad'}"></i><span class="nm">${esc(c.name)}</span><span class="vl num">${c.up ? 'Online' : 'Down'}</span></div>`).join('')}</div>`;
     return h;
   }
-
-  // AI usage (tokens in and out of the local model). It used to sit at the bottom of the Health tab; it lives here now.
-  const d0 = (s) => new Date(s + 'T12:00:00');
-  const short = (s) => d0(s).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  const add = (s, n) => { const x = d0(s); x.setDate(x.getDate() + n); return isoDay(x); };
-  const tk = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(Math.round(n)));
-  function aiHTML(a) {
-    const sum = (ds) => ds.reduce((t, d) => { for (const v of Object.values(a.days[d] || {})) { t.in += v.in; t.out += v.out; t.calls += v.calls; } return t; }, { in: 0, out: 0, calls: 0 });
-    const mon = add(a.today, -((d0(a.today).getDay() + 6) % 7)), week = [...Array(7)].map((_, i) => add(mon, i)).filter((d) => d <= a.today);
-    const x = a.total || sum(week), col = (k, v) => `<span><small>${k}</small><b class="num">${tk(v)}</b><small>${v.toLocaleString('en-IN')}</small></span>`;
-    return `<div class="label">AI usage<span class="lr">All models</span></div>
-      <div class="card ai-c3"><div><p>So far, since ${short(a.first)}</p>${col('In', x.in)}${col('Out', x.out)}</div></div>
-      <p class="hint ai-note">Tokens in and out. Days run midnight to midnight (server time). Open WebUI and n8n aren’t counted.</p>`;
-  }
-  async function loadAI() {
-    const box = document.getElementById('nodes-ai');
-    try { box.innerHTML = aiHTML(await getJSON('/api/bot/sg/ai')); }
-    catch (e) { box.innerHTML = String(e.message) === '404' ? '' : '<div class="err">Couldn’t load AI usage right now. Try again in a minute.</div>'; }
-  }
-
 
   // ----- Hardware specs and health: the other machines, built from that panel's own cards -----
   const when = (t) => { const d = new Date(t * 1000), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t * 1000).setHours(0, 0, 0, 0)) / 864e5);
@@ -109,7 +89,6 @@
   async function loadNow() {
     const body = document.getElementById('nodes-body');
     if (!body.innerHTML) body.innerHTML = '<div class="skel"></div>';
-    loadAI();
     let r; try { r = await getJSON('/api/bot/nodes'); } catch { r = null; }
     if (!r) { body.innerHTML = '<div class="err">Can\'t reach your assistant. It may be restarting.</div>'; return; }
     body.classList.toggle('settled', !!body.querySelector('.kv'));  // quiet refreshes don't replay the entrance animation

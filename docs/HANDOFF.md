@@ -14,8 +14,12 @@ A private, self-hosted assistant for the day: a dashboard (notes, journal, gym, 
 - Setup wizard on first run: name and time zone, machine, modules, AI engine, Telegram, access. Every step can be skipped.
 - Dashboard updates: the dashboard checks for a newer release tag when it opens (GitHub tags API, cached 10 minutes) and shows a popup with the release notes in three kinds: Security (`security:`), New (`feat:`) and Fixed (`fix:`). The notes are the commit subjects between the two tags, from the GitHub compare API, kept in `release-notes.json` in the data folder because tags never move. Update now asks the host helper to run `homelab update --yes` and shows the steps until the new version answers, then reloads. Later hides it until the next version (per browser). After an update, Home shows an Updated card until it is read or closed (`version-seen.json`; a fresh install starts at its own version, so it shows nothing). Settings, Updates shows the same notes and the last five releases. Without the helper the popup shows the commands instead, and offline it shows nothing. Code: `modules/server/__init__.py` (`parse_notes`, `release_notes`, `update_state`), `stack/landing/site/js/update.js`, `css/update.css`.
 - Health (0.2.0): medicines are a list in `sg.json` (`meds`), each with how often (every day at up to six times, every week on a weekday, every 2 weeks from a first date, every month on day 1 to 28), an optional stop after N, and reminders on or off. A dose is ticked in the log as `<id>@HHMM`, by meds day (4 AM to 4 AM). The schedule maths is plain functions in `modules/health/meds.py`. Migration `0002_medicines` turns the old morning, lunch and night slots and weekly courses into medicines and keeps their ticks. Telegram reminders (Done, 5 min, 15 min) only go out while the bot is connected: the form hides the switch, the API refuses it, and the reminder loop skips. Buttons sent before 0.2.0 still work. The Health tab shows the first name from Settings, or User.
+- Health (0.3.0): pills left per medicine (`left`, `per`), counted off by each tick and put back by an untick; a refill nudge on Telegram 5 days before they run out; `GET /sg/month` for the calendar; quiet hours (`quiet` in `sg.json`) send reminders without a sound. Home shows the next medicine due (`data-card="meds"`, can be hidden in Settings, Menu and home).
+- Money (0.3.0, `modules/money`): currency, income each month, monthly bills with their day, and spending, in `money.json` (mode 600). The maths is `modules/money/budget.py` (frozen; `tests/test_money.py` is its contract): today's budget = (income - every bill this month - spent before today) / days left, today included. Bills on the 29th to 31st fall on a short month's last day. The API masks names (first letter and `***`) and amounts unless asked with `?show=1`, and with a settings PIN only when the PIN comes with the request. The dashboard hides them again after a minute or when you leave the tab. Monthly bills only, said once in setup and in the bill form.
+- Backups (0.3.0): the host helper runs the nightly backup (Settings, Backups or Schedule), keeps the newest N in `~/.homelab/backups`, and copies the newest to `night.offsite_to` (an external drive, a NAS or a synced folder), locked with OpenSSL AES-256 and PBKDF2 when a passphrase is set (`~/.homelab/backup-passphrase`, mode 600, never in the container). States in `backup-status.json`: missing (drive unplugged, retried every 5 minutes), blocked (macOS privacy), denied, full, inside (a folder in ~/.homelab), nolock (openssl too old). The helper sends its own Telegram alerts, at most once a day each: a failed backup, a copy that could not go, the disk at 90% and 95%, and the bot container down for 10 minutes (it also starts it again). `homelab stop` writes `stopped-by-you.json` so stopping it on purpose is not an alert. Restore from the page runs `homelab restore --yes` through the helper; a locked copy restores from the terminal.
+- Updates (0.3.0): the helper runs updates unbuffered, so the Updates page shows live lines. An update rebuilds the image only when `stack/telegram/Dockerfile` or `requirements.txt` changed (the code is mounted), otherwise it restarts. `homelab update` restarts when the files on disk are newer than what runs. Telegram says once per version that a new one is out, with Update now (Settings, Updates can turn this off).
 - Custom apps: you can add your own Docker apps from Settings or the command line, each in its own compose project.
-- CI (`.github/workflows`): `leak-scan`, `lint`, `compose`, `pins` and `tests` on every push and pull request. CI and Images have run on `main` and pass (checked 2026-11-21). Releases are cut by hand (see "Cut a release" below), and images are built and signed by `images.yml`. The Release workflow (release-please) is switched off because the organization does not let Actions open pull requests. Turn it on with `gh workflow enable Release` once that is allowed.
+- CI (`.github/workflows`): `leak-scan`, `lint`, `compose`, `pins` and `tests` on every push and pull request. CI and Images have run on `main` and pass (checked 2026-11-21). **Cut release** (`cut-release.yml`) tags a release when `core/version.py` on `main` names a new version, writes the notes, and calls `images.yml` to build and sign the images.
 
 ## Architecture map
 
@@ -64,19 +68,7 @@ The unit tests and `make check` run on both macOS and Linux. The maintainer has 
 
 ## Cut a release
 
-Releases are manual for now. On `main` after the change is merged:
-
-```bash
-# 1. a pull request that sets VERSION in core/version.py and ".": in .release-please-manifest.json to the new number
-# 2. after it is merged, tag it
-git switch main && git pull --ff-only origin main
-git show HEAD:core/version.py | grep -q '"0.2.0"' && git tag v0.2.0 && git push origin v0.2.0
-git ls-remote --tags origin v0.2.0   # must print the tag: a release only exists once GitHub has it
-```
-
-Tag from your development clone, never from the install folder (`~/personal-homelab-server`): the install is downloaded read-only, so a push from it fails and the tag stays on your machine only.
-
-`homelab update` (stable channel) and the dashboard's Updates page follow the newest `vX.Y.Z` tag, so the tag is what makes a release exist. The release notes people see are the commit subjects since the previous tag (`security:`, `feat:` and `fix:` only), so read `git log --oneline v0.1.0..main` before tagging and make sure each line reads well. Optionally add a GitHub Release with `gh release create v0.2.0 --generate-notes`; the dashboard does not need it.
+Raise `VERSION` in `core/version.py` in a pull request; merging it is the release (the **Cut release** workflow tags it and writes the notes). The full steps, including several branches going into one release, are in [docs/RELEASING.md](RELEASING.md). `python3 scripts/release.py preview` shows what a release would say before you merge.
 
 ## What has been verified
 
@@ -93,10 +85,11 @@ Tag from your development clone, never from the install folder (`~/personal-home
 - **Custom apps on real Docker.** Adding, starting and removing your own app has only run against fake tools.
 - **Homebrew record and purge** (what the installer installed, and removing it again) on a real Mac.
 - **launchd and systemd.** The host helper, autostart and the reboot path have never run for real on both systems.
+- Everything in [docs/TESTING.md](TESTING.md) that is not ticked there. The Install test workflow covers a fresh Linux x64 and arm64 install, once it has run on GitHub.
 - **Medicine reminders on a real Telegram bot**, and the 0.1.x to 0.2.0 migration on a real install with old slots and courses. Both are covered by unit tests with fake data only.
 - **The dashboard Update button and the update popup** have run only against fake helpers and the demo page, never a real update. 0.1.0 and 0.1.1 have no popup, so the move to 0.1.2 goes through `homelab update` or the Update now button in Settings, Updates (0.1.1 has it). The first real popup is from 0.1.2 to the next release.
 - **`homelab update`, rollback and `restore`** against a real remote or a real failure.
-- **GitHub workflows.** The Release workflow (release-please) has failed on its runs; it is meant to stay off. Image signing and pushing only run on `main` and tags.
+- **GitHub workflows.** **Cut release** and **Install test** have not run yet. Image signing and pushing only run on `main` and tags.
 - **Pinned image versions** (n8n, Grafana, Open WebUI) were never started together. Check them and take `homelab backup` first. The n8n pin `3.1.0` is a pre-release on GitHub; n8n's `stable` is 2.48.7 (2026-11-21).
 
 ## Known gaps and open work
