@@ -33,7 +33,12 @@ class CheckTests(unittest.TestCase):
 
     def test_app_ports_map_a_tile_port_to_its_tailscale_port(self):
         self.assertEqual(config.check({"dashboard": {"app_ports": {"8081": 3128, "3000": 3129}}}), [])
-        self.assertTrue(any("dashboard.app_ports.8081 should look like a whole number" in m for m in config.check({"dashboard": {"app_ports": {"8081": "x"}}})))
+        self.assertTrue(any("dashboard.app_ports.8081 should look like 3128 or https://ai.example.com" in m for m in config.check({"dashboard": {"app_ports": {"8081": "x"}}})))
+
+    def test_app_ports_can_be_a_full_address_for_a_reverse_proxy(self):
+        self.assertEqual(config.check({"dashboard": {"app_ports": {"8081": "https://ai.example.com", "3000": 3129, "3001": "HTTP://10.0.0.5:3001/"}}}), [])
+        for bad in ("ai.example.com", "ftp://ai.example.com", "javascript:alert(1)", "https://", True, 3.5):
+            self.assertTrue(config.check({"dashboard": {"app_ports": {"8081": bad}}}), bad)
 
     def test_a_tile_can_open_outside_the_dashboard(self):
         tile = {"name": "Uptime", "url": "https://example.com/", "group": "apps", "outside": True}

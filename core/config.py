@@ -7,6 +7,7 @@ import yaml
 
 TIME = "time"      # "6:30 AM", "6:30 pm" or 24-hour "18:30"
 ZONE = "timezone"  # an IANA name like "Europe/London"
+PORT_OR_URL = "port or address"  # a port number, or a full address starting with http:// or https://
 
 # name -> type. A dict is a section, a list holds one entry type, str/bool/int/float/TIME/ZONE are values.
 SCHEMA = {
@@ -32,14 +33,14 @@ SCHEMA = {
         "home_hidden": [str],    # home cards to hide, by card id
         "tiles_hidden": [str],   # built-in app and tool tiles to hide, by name
         "tiles": [{"name": str, "sub": str, "url": str, "icon": str, "group": str, "outside": bool}],  # your own tiles (group: apps or tools; outside: true opens it in a new tab, for apps that refuse to be shown inside the dashboard)
-        "app_ports": {"*": int},  # a tile's port on this machine -> the https port Tailscale serves it on, e.g. "8081": 3128, so tiles open from your laptop
+        "app_ports": {"*": PORT_OR_URL},  # a tile's port on this machine -> the https port Tailscale serves it on ("8081": 3128), or a full address ("8081": "https://ai.example.com") for an app behind a reverse proxy
     },
     "nodes": [{"name": str, "prom": str, "primary": bool, "gpu": bool, "checks": [{"name": str, "url": str}]}],  # machines the Nodes module watches
     "node_limits": {"temp": int, "disk": int, "memory": int, "fails": int},  # when the Nodes module alerts: degrees C, percent full, percent used, checks in a row
     "modules": {"*": bool},  # modules: {gym: false} switches a module off
 }
 
-EXAMPLES = {TIME: "4:30 AM", ZONE: "Europe/London", str: "some text", bool: "true or false", int: "a whole number", float: "a number like 51.5"}
+EXAMPLES = {TIME: "4:30 AM", ZONE: "Europe/London", PORT_OR_URL: "3128 or https://ai.example.com", str: "some text", bool: "true or false", int: "a whole number", float: "a number like 51.5"}
 
 
 def clock_time(v, default):
@@ -56,6 +57,8 @@ def clock_time(v, default):
 def _valid(kind, v):
     if kind is TIME:
         return clock_time(v, None) is not None
+    if kind is PORT_OR_URL:
+        return _valid(int, v) or (isinstance(v, str) and re.fullmatch(r"https?://\S+", v.strip(), re.I) is not None)
     if kind is ZONE:
         try:
             ZoneInfo(str(v))

@@ -43,6 +43,13 @@ support:                      # shown in the journal's "if it feels like too muc
   helpline_name: ""           # e.g. "988 Suicide & Crisis Lifeline"
   helpline_tel: ""            # e.g. "988". Leave empty to point to findahelpline.com
 
+# Where app tiles open (optional). Tiles open at this page's address and the app's port. To open them from other devices, map a tile's port
+# to the https port Tailscale serves it on, or to a full address when the app sits behind a reverse proxy (used as it is, whatever address you opened the page at).
+# dashboard:
+#   app_ports:
+#     "8081": "https://ai.example.com"
+#     "3000": 3129
+
 # Watch more than one machine (the Nodes module, shown on the Server & Apps page). Off until you add  modules: {nodes: true}  and list your machines here.
 # prom is each machine's Prometheus address (use its Tailscale or LAN address, never a public one). The first with primary: true is listed first.
 # nodes:

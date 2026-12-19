@@ -48,8 +48,11 @@ function confirmSheet({ title, text = '', ok = 'OK', no = 'Cancel', danger = fal
   });
 }
 const HOST = location.hostname;
-// An app's address. dashboard.app_ports (settings) maps a tile's port to the https port Tailscale serves it on, so tiles also open from other devices.
-const appURL = (port, path = '') => { const p = (typeof CFG !== 'undefined' && CFG.layout?.app_ports || {})[port]; return p ? `https://${HOST}:${p}${path}` : `http://${HOST}:${port}${path}`; };
+// An app's address. dashboard.app_ports (settings) maps a tile's port to the https port Tailscale serves it on, so tiles also open from other devices,
+// or to a full address (https://ai.example.com) for an app behind a reverse proxy, which is used as it is.
+const appURL = (port, path = '') => { const p = (typeof CFG !== 'undefined' && CFG.layout?.app_ports || {})[port];
+  if (typeof p === 'string' && /^https?:\/\//i.test(p.trim())) return p.trim().replace(/\/+$/, '') + path;
+  return p ? `https://${HOST}:${p}${path}` : `http://${HOST}:${port}${path}`; };
 const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let X = {};  // from the assistant: location, agenda, reminders, FX
