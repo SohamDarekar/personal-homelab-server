@@ -101,6 +101,10 @@ services:
       - ${HL_STATS_DIR:-/var/lib/homelab-stats}:/srv/stats:ro
     ports:
       - "${HL_BIND:-127.0.0.1}:${HL_PORT:-3095}:80"
+    networks:
+      default:
+        gw_priority: 1
+      coolify: {}
 
   telegram-bot:
     build:
@@ -253,6 +257,7 @@ services:
       OLLAMA_BASE_URL: ${HL_OLLAMA_URL:-http://ollama:11434}  # install.sh points it at the Mac's own Ollama when that is used
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
       WEBUI_NAME: Homelab AI
+      WEBUI_URL: https://ai.sohamdarekar.dev
       ANONYMIZED_TELEMETRY: "false"
       DO_NOT_TRACK: "true"
       SCARF_NO_ANALYTICS: "true"
@@ -269,6 +274,10 @@ services:
       - open-webui-data:/app/backend/data
     ports:
       - "127.0.0.1:8081:8080"
+    networks:
+      default:
+        gw_priority: 1
+      coolify: {}
 
   searxng:
     image: searxng/searxng:2026.11.2-d138f443b
@@ -289,3 +298,7 @@ volumes:
   ollama-data:
   open-webui-data:
   dozzle-data:
+
+networks:
+  coolify:
+    external: true
