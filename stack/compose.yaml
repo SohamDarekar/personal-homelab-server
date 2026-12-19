@@ -20,6 +20,11 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:9090:9090"
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-prometheus]
 
   node-exporter:
     image: prom/node-exporter:v1.12.1
@@ -71,12 +76,18 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ALLOW_EMBEDDING: "true"  # opens inside the landing page app
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/homelab.json
+      GF_SERVER_ROOT_URL: https://grafana.sohamdarekar.dev
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:${HL_GRAFANA_PORT:-3000}:3000"  # set HL_GRAFANA_PORT in .env if something else already uses 3000
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-grafana]
 
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.9
@@ -89,6 +100,11 @@ services:
       - "127.0.0.1:3001:3001"
     environment:
       UPTIME_KUMA_DISABLE_FRAME_SAMEORIGIN: "true"  # opens inside the landing page app
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-uptime-kuma]
 
   landing:
     image: nginx:1.31.8-alpine
@@ -158,7 +174,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: ${HL_ALLOWED_HOSTS:-localhost:3080,127.0.0.1:3080}
+      HOMEPAGE_ALLOWED_HOSTS: ${HL_ALLOWED_HOSTS:-localhost:3080,127.0.0.1:3080},homepage.sohamdarekar.dev
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -166,6 +182,11 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "127.0.0.1:3080:3000"
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-homepage]
 
   adguard:
     image: adguard/adguardhome:v0.107.79
@@ -183,11 +204,12 @@ services:
     environment:
       GENERIC_TIMEZONE: ${HL_TIMEZONE:-UTC}
       TZ: ${HL_TIMEZONE:-UTC}
-      N8N_HOST: ${HL_HOSTNAME:-localhost}
+      N8N_HOST: n8n.sohamdarekar.dev
       N8N_PORT: "5678"
-      N8N_PROTOCOL: http
-      WEBHOOK_URL: http://${HL_HOSTNAME:-localhost}:5678/
-      N8N_SECURE_COOKIE: "false"
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://n8n.sohamdarekar.dev/
+      N8N_SECURE_COOKIE: "true"
+      N8N_PROXY_HOPS: "1"
       N8N_RUNNERS_ENABLED: "true"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
@@ -197,6 +219,11 @@ services:
       - ${HL_DATA_DIR:-/var/lib/homelab-bot}:/home/node/.n8n-files/homelab-bot:ro
     ports:
       - "127.0.0.1:5678:5678"
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-n8n]
 
   dozzle:
     image: amir20/dozzle:v11.4.0
@@ -209,6 +236,11 @@ services:
       - dozzle-data:/data  # where Dozzle keeps its login and settings, so you can turn on a password
     ports:
       - "127.0.0.1:8888:8080"
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-dozzle]
 
   ntfy:  # optional (homelab apps add ntfy): the assistant sends alerts to it on a private random topic; your phone subscribes in the ntfy app
     image: binwiederhier/ntfy:v2.38.1
@@ -303,8 +335,15 @@ services:
     restart: unless-stopped
     volumes:
       - ./searxng:/etc/searxng
+    environment:
+      SEARXNG_BASE_URL: https://searxng.sohamdarekar.dev/
     ports:
       - "127.0.0.1:8889:8080"
+    networks:
+      default:
+        gw_priority: 1
+      coolify:
+        aliases: [hl-searxng]
 
 volumes:
   whisper-cache:
