@@ -616,7 +616,8 @@ function applyLayout() {
   const nav = document.querySelector('.tabs .in'), btns = [...nav.querySelectorAll('.tab')];
   (L.tabs || []).forEach((id) => { const b = btns.find((x) => x.dataset.tab === id); if (b) nav.appendChild(b); });
   (L.tabs_hidden || []).forEach((id) => { const b = btns.find((x) => x.dataset.tab === id); if (b && id !== 'home') b.hidden = true; });
-  document.querySelectorAll('[data-card]').forEach((el) => { el.hidden = (L.home_hidden || []).includes(el.dataset.card); });
+  // a card marked data-empty has nothing to show yet, so it stays hidden even when it is switched on
+  document.querySelectorAll('[data-card]').forEach((el) => { el.hidden = (L.home_hidden || []).includes(el.dataset.card) || 'empty' in el.dataset; });
   renderTiles(L);
 }
 

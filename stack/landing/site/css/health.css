@@ -94,6 +94,7 @@
 .sg-dayl em { margin-left: auto; color: var(--faint); font-size: var(--t-sm); font-style: normal; }
 .sg-dayl em.ok { color: var(--good); }
 .hm-dose { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); padding: var(--sp-3) var(--pad-x); }
+.hm-dose[hidden] { display: none; }  /* display: flex above would otherwise beat the hidden attribute and show an empty bar */
 .hm-dose .t { flex: 1; min-width: 0; }
 .hm-dose small { display: block; color: var(--muted); font-size: var(--t-sm); }
 .hm-dose b { display: block; font-size: var(--t-lg); font-weight: 650; }

@@ -198,17 +198,18 @@ function sgOpenQuiet() {
 // ---------- Home: the next medicine due today, with a tick ----------
 async function sgHome() {
   let box = $('#hm-dose');
-  if (!box) { const after = document.querySelector('#v-home [data-card="shortcuts"]'); if (!after) return; after.insertAdjacentHTML('afterend', '<section class="card hm-dose" data-card="meds" id="hm-dose" hidden></section>'); box = $('#hm-dose'); }
+  if (!box) { const after = document.querySelector('#v-home [data-card="shortcuts"]'); if (!after) return; after.insertAdjacentHTML('afterend', '<section class="card hm-dose" data-card="meds" id="hm-dose" data-empty hidden></section>'); box = $('#hm-dose'); }
+  const empty = () => { box.dataset.empty = ''; box.hidden = true; };  // data-empty keeps the layout pass from showing a blank card
   if ((CFG.layout?.home_hidden || []).includes('meds')) { box.hidden = true; return; }
-  let d; try { d = await sgFetch('/sg'); } catch { box.hidden = true; return; }
+  let d; try { d = await sgFetch('/sg'); } catch { return empty(); }
   const day = d.log[d.today] || {}, open = d.doses.filter((x) => !day[x.key]);
-  if (!d.doses.length) { box.hidden = true; return; }
+  if (!d.doses.length) return empty();
   const nowM = new Date().getHours() * 60 + new Date().getMinutes(), early = (t) => { const h = +t.slice(0, 2); return (h < 4 ? h + 24 : h) * 60 + +t.slice(3); };
   const next = open.find((x) => early(x.time) >= nowM - 180) || open[0];
-  box.hidden = false;
   box.innerHTML = next ? `<span class="hm-ic">${SG_PILL}</span><span class="t"><small>Next medicine</small><b>${esc(next.name)} at ${sgT12(next.time)}</b></span>
       <button class="sg-tick" data-hmtick="${esc(next.key)}" data-hmday="${d.today}" aria-label="Mark ${esc(next.name)} as taken">${SG_TICK}</button>`
     : `<span class="hm-ic ok">${SG_TICK}</span><span class="t"><small>Medicines</small><b>All ${d.doses.length} ticked for today</b></span>`;
+  delete box.dataset.empty; box.hidden = false;
 }
 const SG_PILL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/></svg>';
 CFG_READY.then(() => { sgHome(); setInterval(() => { if (!document.hidden && !$('#v-home').hidden) sgHome(); }, 5 * 60000); });
