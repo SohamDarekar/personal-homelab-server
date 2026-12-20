@@ -44,7 +44,8 @@ class Fake:
     def __init__(self):
         self.modes = {N1: "up", N2: "up"}
         self.values = {N1: dict(UP), N2: {k: v for k, v in UP.items() if not k.startswith("avg(nvidia") and "nvidia" not in k}}
-        self.gone = {N1: [], N2: []}
+        self.gone = {N1: [], N2: []}  # a name, or (name, seconds it lived); a bare name lived a day
+        self.live = {N1: [], N2: []}  # container names running now
         self.labelled = {N1: dict(LABELLED), N2: dict(LABELLED)}
         self.pages = {"http://192.168.1.20/admin": 200}
         self.calls = []
@@ -72,7 +73,10 @@ class Fake:
             raise HTTPError(url, 503, "unavailable", {}, None)
         q = parse_qs(urlparse(url).query)["query"][0]
         if q == nodes.GONE:
-            return {"data": {"result": [{"metric": {"name": n}} for n in self.gone[base]]}}
+            rows = [g if isinstance(g, tuple) else (g, 86400) for g in self.gone[base]]
+            return {"data": {"result": [{"metric": {"name": n}, "value": [0, str(v)]} for n, v in rows]}}
+        if q == nodes.NOW:
+            return {"data": {"result": [{"metric": {"name": n}, "value": [0, "1"]} for n in self.live[base]]}}
         if q in self.labelled[base]:
             return {"data": {"result": [{"metric": m, "value": [0, str(v)]} for m, v in self.labelled[base][q]]}}
         v = self.values[base].get(q)
@@ -190,6 +194,17 @@ class Reading(Base):
         self.fake.gone[N2] = ["sonarr", "radarr"]
         n = nodes.gather(CONF)[1]
         self.assertEqual(n["down"], ["radarr", "sonarr"])
+
+    def test_short_lived_containers_are_not_reported(self):
+        # deploy helpers, build steps and one-off `docker run`s come and go in minutes; an unknown start time is still reported
+        self.fake.gone[N2] = [("k3j9x2m4p8q1w7e5r6t0y2u4", 12), ("eager_turing", 1), ("app-check", 299), ("sonarr", 601), ("radarr", float("inf"))]
+        self.assertEqual(nodes.gather(CONF)[1]["down"], ["radarr", "sonarr"])
+
+    def test_replaced_containers_are_not_reported(self):
+        # a redeploy starts app-<new time> and removes app-<old time>; a scaled copy app-1 gives way to app-2
+        self.fake.gone[N2] = ["app-20240101T120000", "db-1", "web-1", "my-app", "cache"]
+        self.fake.live[N2] = ["app-20240102T080000", "db-2", "my", "cache-1"]
+        self.assertEqual(nodes.gather(CONF)[1]["down"], ["cache", "my-app", "web-1"])
 
     def test_the_detail_the_server_page_shows(self):
         n = nodes.gather(CONF)[0]

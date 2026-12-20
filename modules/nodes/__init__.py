@@ -25,10 +25,16 @@ DISK = '(1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_
 FREE = 'node_filesystem_avail_bytes{mountpoint="/"}'
 SIZE = 'node_filesystem_size_bytes{mountpoint="/"}'
 UPTIME = "time() - node_boot_time_seconds"
-# Containers (cAdvisor): running now, and the names seen in the last day that are not there now
+# Containers (cAdvisor): running now, and the names seen in the last day that are not there now, each with how long it lived
+# (first start to last seen, in seconds; +Inf when the start is unknown, so it is still reported)
 RUNNING = 'count((time() - container_last_seen{name!=""}) < 120)'
-GONE = ('group by (name) (last_over_time(container_last_seen{name!=""}[1d])) '
-        'unless group by (name) (container_last_seen{name!=""})')
+NOW = 'group by (name) (container_last_seen{name!=""})'
+SEEN = 'last_over_time(container_last_seen{name!=""}[1d])'
+GONE = (f'((max by (name) ({SEEN}) - min by (name) (min_over_time(container_start_time_seconds{{name!=""}}[1d]))) '
+        f'or on (name) group by (name) ({SEEN}) * +Inf) unless on (name) {NOW}')
+# cAdvisor cannot tell a container that died from one that was removed on purpose, so these are left out:
+SHORT = 600  # one that lived under 10 minutes: a deploy helper, a build step or a one-off `docker run`
+SUFFIX = re.compile(r"-\d+(T\d+)?$")  # one replaced by a newer copy: app-20240101T120000 by a later timestamp, app-1 by app-2
 # More detail for the Server & Apps page
 CORES = 'count(count by (cpu) (node_cpu_seconds_total{mode="idle"}))'
 LOAD = ("node_load1", "node_load5", "node_load15")
@@ -94,6 +100,17 @@ def names(base, q):
         return None
 
 
+def gone(base):
+    """Containers that stopped in the last day and were not replaced, or None when the machine does not answer.
+    A container that keeps crashing keeps its first start, so it lived long and is still reported."""
+    lost, live = series(base, GONE), names(base, NOW)
+    if lost is None:
+        return None
+    stems = {SUFFIX.sub("", n) for n in live or []}
+    return sorted(m["name"] for m, lived in lost
+                  if lived >= SHORT and not (SUFFIX.search(m["name"]) and SUFFIX.sub("", m["name"]) in stems))
+
+
 def check_url(url):
     """True when the address answers. A page that refuses you (401, 403, 404) is still a service that is up."""
     try:
@@ -134,7 +151,7 @@ def read(prom, gpu, checks):
         asks.update(gpu_load=GPU_LOAD, gpu_used=GPU_USED, gpu_total=GPU_TOTAL, gpu_temp=GPU_TEMP)
     with ThreadPoolExecutor(max_workers=8) as pool:
         got = {k: pool.submit(number, prom, q) for k, q in asks.items() if q}
-        gone = pool.submit(names, prom, GONE)
+        lost = pool.submit(gone, prom)
         fs, osr, unr = pool.submit(mounts, prom), pool.submit(series, prom, OS_INFO), pool.submit(series, prom, UNAME)
         more = {k: pool.submit(series, prom, q) for k, q in (("cpu", CPU_INFO), ("temps", TEMPS), ("chips", CHIPS), ("dmi", DMI), ("up", NIC_UP), ("speed", NIC_SPEED))}
         ups = [pool.submit(check_url, u) for _, u in checks]
@@ -144,7 +161,7 @@ def read(prom, gpu, checks):
             r["cpu"] = None
         for k, f in got.items():
             r[k] = f.result()
-        r["down"] = gone.result() if r["running"] is not None else None
+        r["down"] = lost.result() if r["running"] is not None else None
         r["mounts"] = fs.result()
         osl, unl = osr.result(), unr.result()
         r["os"] = (osl[0][0].get("pretty_name") or osl[0][0].get("name") or "") if osl else ""
