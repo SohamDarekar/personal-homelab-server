@@ -49,6 +49,7 @@ support:                      # shown in the journal's "if it feels like too muc
 #   app_ports:
 #     "8081": "https://ai.example.com"
 #     "3000": 3129
+#   quote_url: "https://n8n.example.com/webhook/quote"   # a quote card under the weather. It answers {"quote": "...", "author": "..."} and allows your dashboard's address (CORS)
 
 # Watch more than one machine (the Nodes module, shown on the Server & Apps page). Off until you add  modules: {nodes: true}  and list your machines here.
 # prom is each machine's Prometheus address (use its Tailscale or LAN address, never a public one). The first with primary: true is listed first.

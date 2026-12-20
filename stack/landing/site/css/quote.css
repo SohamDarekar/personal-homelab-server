@@ -1,0 +1,4 @@
+/* The quote card under the weather: the shared card, padded like the weather card */
+.quote { margin-top: var(--sp-3); padding: var(--pad-y) var(--pad-x); overflow-wrap: anywhere; }
+.quote .q { font-size: var(--t-xl); }
+.quote .by { margin-top: var(--sp-1); color: var(--muted); font-size: var(--t-lg); }

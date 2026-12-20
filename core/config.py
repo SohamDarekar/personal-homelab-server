@@ -34,6 +34,7 @@ SCHEMA = {
         "tiles_hidden": [str],   # built-in app and tool tiles to hide, by name
         "tiles": [{"name": str, "sub": str, "url": str, "icon": str, "group": str, "outside": bool}],  # your own tiles (group: apps or tools; outside: true opens it in a new tab, for apps that refuse to be shown inside the dashboard)
         "app_ports": {"*": PORT_OR_URL},  # a tile's port on this machine -> the https port Tailscale serves it on ("8081": 3128), or a full address ("8081": "https://ai.example.com") for an app behind a reverse proxy
+        "quote_url": str,       # a quote card under the weather, read by the page from this address ({"quote", "author"}); no card when empty
     },
     "nodes": [{"name": str, "prom": str, "primary": bool, "gpu": bool, "checks": [{"name": str, "url": str}]}],  # machines the Nodes module watches
     "node_limits": {"temp": int, "disk": int, "memory": int, "fails": int},  # when the Nodes module alerts: degrees C, percent full, percent used, checks in a row
