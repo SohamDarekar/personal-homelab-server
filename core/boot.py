@@ -215,7 +215,7 @@ from modules.gmail import gmail, gmail_cached
 
 # ================================================================ chat (moved to core/chat.py)
 from core import chat as _chat
-from core.chat import REFUSAL, TAGS, chat, context, llm_stream, md_to_html, stream_to_chat
+from core.chat import REFUSAL, TAGS, chat, context, llm_stream, md_to_html, recent_history, stream_to_chat
 
 
 # ================================================================ search (moved to modules/search/)
@@ -323,7 +323,7 @@ HELP = _handlers.HELP
 _host.provide(llm_json=llm_json, nudged=nudged, edit=edit, U=U, nice_when=nice_when, has_calendar=has_calendar, calendar_down=calendar_down, CLAUDE_KEY=CLAUDE_KEY, SYSTEM=SYSTEM, count_tokens=count_tokens, cricket_lines=cricket_lines, f1_lines=f1_lines, llm_stream=llm_stream,
               run_info=run_info, run_job=run_job, run_purpose=run_purpose, stream_to_chat=stream_to_chat, typing=typing, send=send, notify=notify, NOTIFY=NOTIFY, B=B, location=location, geocode=geocode, HOME=HOME, TZ=TZ, FLIGHT=FLIGHT, ICS_FILE=ICS_FILE, t12_range=t12_range,
               NAME=NAME, _lock=_lock, day_events=day_events, extras=extras, save=save, state=state,
-              CAPS=CAPS, cannot=_chat.cannot, DASH=DASH, OLLAMA=OLLAMA, OWNER=OWNER, _digest_lock=_digest_lock, _journal_morning=_journal_morning, _tag=_tag, ai_loaded=ai_loaded, big_call=big_call,
+              CAPS=CAPS, cannot=_chat.cannot, remember=_chat.remember, recent_history=_chat.recent_history, DASH=DASH, OLLAMA=OLLAMA, OWNER=OWNER, _digest_lock=_digest_lock, _journal_morning=_journal_morning, _tag=_tag, ai_loaded=ai_loaded, big_call=big_call,
               claim=claim, claimed_run=claimed_run, gym=gym, journal_week_lines=journal_week_lines, tomorrow_weather=tomorrow_weather, events_for=events_for, journal_day=journal_day, FEEDS=FEEDS, event_line=event_line, feed_items=feed_items, flight_text=flight_text, headlines_for=headlines_for, last_headlines=last_headlines, live_digest=live_digest,
               news_rows=news_rows, t12=t12, travel_fx=travel_fx, weather_data=weather_data, INDIA=INDIA, TEMP=TEMP, containers=containers, cricket_items=cricket_items, daily=daily, f1_when=f1_when, flights=flights, once=once, one=one,
               FILE_API=FILE_API, SEARX=SEARX, TOPIC_WORDS=TOPIC_WORDS, UA=UA, WHISPER=WHISPER, jolpica=jolpica, md_to_html=md_to_html, route=route, strip_tags=strip_tags,

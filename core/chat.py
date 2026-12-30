@@ -20,9 +20,11 @@ def bind():
     """Called by the app once everything in NEEDS has been provided."""
     host.need(globals(), *NEEDS)
     global SYSTEM
-    SYSTEM = (f"You are {NAME}'s friendly personal assistant, running privately on his home server. "
+    SYSTEM = (f"You are the friendly personal assistant of {NAME}, the user, running privately on the user's home server. "
+              "The user writes to you: \"I\", \"me\" and \"my\" mean the user. \"He\", \"she\" or \"they\" in the user's messages mean "
+              "someone from the conversation, never the user. "
               "Be warm, clear and brief: usually 1 to 4 short sentences, or a few bullets. Plain language, no tables, no jargon. "
-              "Use the context when it helps, and never invent events or facts about his schedule. "
+              "Use the context when it helps, and never invent events or facts about the user's schedule. "
               "You cannot set reminders or change anything yourself; never claim you did.")
 
 
@@ -93,10 +95,10 @@ def context():
     loc = location()
     w = safe(lambda: strip_tags(" ".join(weather_lines(loc)[:3])))
     if w:
-        parts.append(f"Weather in {loc['city']} (where he is now): " + w)
+        parts.append(f"Weather in {loc['city']} (where the user is now): " + w)
     tl = location(now().date() + timedelta(1))
     if tl["city"] != loc["city"]:
-        parts.append(f"Tomorrow he will be in {tl['city']}.")
+        parts.append(f"Tomorrow the user will be in {tl['city']}.")
     fl = flights(2)
     if fl:
         parts.append("Flights: " + "; ".join(f"{f['title']} departs {nice_when(f['start'])}, leave home by {f['leave_by']:%-I:%M %p}" for f in fl))
@@ -136,6 +138,23 @@ def with_tools(text):
     return _tools.answer_with_tools(call, TOOLS, [{"role": "system", "content": system}, *state["history"][-6:], {"role": "user", "content": text}])
 
 
+HISTORY_KEEP = 12  # messages (6 exchanges) kept between turns
+RECENT = 3600  # a follow-up has to come within an hour of the last answer
+
+
+def recent_history(n=6):
+    """The last few messages, or none when the last exchange is older than RECENT (or from before it was timed)."""
+    return state["history"][-n:] if time.time() - state.get("history_at", 0) < RECENT else []
+
+
+def remember(user, answer):
+    """Saves one exchange to the chat history that chat() and search() both read, and when it happened."""
+    with _lock:
+        state["history"] = (state["history"] + [{"role": "user", "content": user}, {"role": "assistant", "content": answer}])[-HISTORY_KEEP:]
+        state["history_at"] = time.time()
+        save()
+
+
 def chat(text):
     if cannot("chat"):
         return
@@ -145,11 +164,8 @@ def chat(text):
             "[[notes]]": notes_view, "[[reminders]]": reminders_view}
     if MULTI.search(text) and (out := safe(lambda: with_tools(text))):
         send(md_to_html(out))
-        with _lock:
-            state["history"] = (state["history"] + [{"role": "user", "content": text}, {"role": "assistant", "content": out}])[-12:]
-            save()
-        return
-    system = (SYSTEM + f"\nIf he is clearly asking for one of these features, reply with ONLY its tag: {TAGS}.\n\n" + context())
+        return remember(text, out)
+    system = (SYSTEM + f"\nIf the user is clearly asking for one of these features, reply with ONLY its tag: {TAGS}.\n\n" + context())
     msgs = [{"role": "system", "content": system}, *state["history"][-8:], {"role": "user", "content": text}]
     intercept = lambda s: tags.get(s.split()[0]) if s.startswith("[[") else None
     try:
@@ -164,6 +180,4 @@ def chat(text):
         send("🔎 Let me look that up for you…", silent=True)
         return search(text)
     if isinstance(out, str):
-        with _lock:
-            state["history"] = (state["history"] + [{"role": "user", "content": text}, {"role": "assistant", "content": out}])[-12:]
-            save()
+        remember(text, out)
