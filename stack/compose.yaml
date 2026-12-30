@@ -137,6 +137,12 @@ services:
       com.centurylinklabs.watchtower.enable: "false"
     extra_hosts:
       - "host.docker.internal:host-gateway"  # how it reaches an Ollama running on this machine outside Docker (Linux does not add this name by itself)
+    networks:
+      default:
+        gw_priority: 1  # the way out (Ollama, the internet) stays the default network, as for landing
+      coolify: {}
+    external_links:  # HL_PROXY_HOST: a name of yours served by the reverse proxy (say a Nextcloud calendar) reached here directly, since a Tailscale address refuses Docker
+      - "coolify-proxy:${HL_PROXY_HOST:-coolify-proxy}"
     volumes:
       - ./telegram/intents.py:/app/intents.py:ro
       - ../core:/app/core:ro

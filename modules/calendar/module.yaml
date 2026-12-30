@@ -1,6 +1,6 @@
 name: calendar
 title: "Your calendar"
-description: "Your calendar. Shows what is on today and tomorrow (a secret iCal link, set in the setup wizard)."
+description: "Your calendars. Shows what is on today and tomorrow from one or more secret iCal links, one per line in ical.secret.txt."
 version: 0.1.0
 default: true
 requires: []

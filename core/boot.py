@@ -131,7 +131,7 @@ write_json = _store.write_json
 
 
 # ================================================================ calendar (moved to modules/calendar/)
-from modules.calendar import day_events, event_line, events_for, has_calendar, ics_text
+from modules.calendar import calendar_down, day_events, event_line, events_for, has_calendar, ics_text
 
 
 # ================================================================ location (moved to modules/location/)
@@ -320,7 +320,7 @@ _landing.routes(ROUTER)
 _host.provide(**{n: globals()[n] for n in _handlers.NEEDS})
 _handlers.bind()
 HELP = _handlers.HELP
-_host.provide(llm_json=llm_json, nudged=nudged, edit=edit, U=U, nice_when=nice_when, has_calendar=has_calendar, CLAUDE_KEY=CLAUDE_KEY, SYSTEM=SYSTEM, count_tokens=count_tokens, cricket_lines=cricket_lines, f1_lines=f1_lines, llm_stream=llm_stream,
+_host.provide(llm_json=llm_json, nudged=nudged, edit=edit, U=U, nice_when=nice_when, has_calendar=has_calendar, calendar_down=calendar_down, CLAUDE_KEY=CLAUDE_KEY, SYSTEM=SYSTEM, count_tokens=count_tokens, cricket_lines=cricket_lines, f1_lines=f1_lines, llm_stream=llm_stream,
               run_info=run_info, run_job=run_job, run_purpose=run_purpose, stream_to_chat=stream_to_chat, typing=typing, send=send, notify=notify, NOTIFY=NOTIFY, B=B, location=location, geocode=geocode, HOME=HOME, TZ=TZ, FLIGHT=FLIGHT, ICS_FILE=ICS_FILE, t12_range=t12_range,
               NAME=NAME, _lock=_lock, day_events=day_events, extras=extras, save=save, state=state,
               CAPS=CAPS, cannot=_chat.cannot, DASH=DASH, OLLAMA=OLLAMA, OWNER=OWNER, _digest_lock=_digest_lock, _journal_morning=_journal_morning, _tag=_tag, ai_loaded=ai_loaded, big_call=big_call,

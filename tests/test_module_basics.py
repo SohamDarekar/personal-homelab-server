@@ -60,7 +60,7 @@ class Basics(unittest.TestCase):
 
     def test_calendar_reads_events(self):
         import datetime as dt, modules.calendar as m
-        self.patch(m, ics_text=lambda: self.ICS, has_calendar=lambda: True)
+        self.patch(m, ics_text=lambda: [(1, self.ICS)], has_calendar=lambda: True)
         today = [e["title"] for e in m.day_events(dt.date(2026, 11, 3))]
         self.assertEqual(today, ["Dentist"])
 

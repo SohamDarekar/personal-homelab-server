@@ -6,6 +6,7 @@ from core import host
 from core.helpers import cached, esc, http, now, safe
 
 # ================================================================ my day / evening plan / weekly report
+DOWN = "Your calendar can't be reached right now, so this may be missing events. Check the links in ical.secret.txt and the connection."
 def my_day():
     typing()
     today, tom = now().date(), now().date() + timedelta(1)
@@ -14,7 +15,9 @@ def my_day():
     w = safe(lambda: weather_lines(loc)[0])
     if w:
         lines.append(w)
-    if has_calendar():
+    if has_calendar() and calendar_down():
+        lines += ["", DOWN]
+    elif has_calendar():
         ev = day_events(today)
         lines += ["", "<b>Today</b>"] + ([event_line(e) for e in ev] or ["Nothing scheduled. Free day 🎉"])
         ev2 = day_events(tom)
@@ -43,7 +46,8 @@ def alarm_suggestion(ev, fl):
 
 def evening(scheduled=False):
     tom = now().date() + timedelta(1)
-    ev = day_events(tom)
+    down = has_calendar() and calendar_down()
+    ev = [] if down else day_events(tom)
     fl = [f for f in flights(1) if f["start"].date() == tom]
     loc, wx = safe(tomorrow_weather, (location(tom), ""))
     lines = [f"🌙 <b>{'Good evening! ' if scheduled else ''}Here's tomorrow</b> • {tom:%A %d %b}"]
@@ -51,11 +55,12 @@ def evening(scheduled=False):
         lines.append(f"📍 You'll be in {esc(loc['city'])}")
     if wx:
         lines.append(wx)
-    lines += ["", "<b>Plans</b>"] + ([event_line(e) for e in ev] or ["Nothing scheduled. Enjoy a free day 🎉"])
+    lines += ["", "<b>Plans</b>"] + ([DOWN] if down else [event_line(e) for e in ev] or ["Nothing scheduled. Enjoy a free day 🎉"])
     for f in fl:
         lines += ["", flight_text(f)]
     alarm, why = alarm_suggestion(ev, fl)
-    lines += ["", f"⏰ Suggested alarm: <b>{alarm:%-I:%M %p}</b> {esc(why)}" if alarm else "😴 No early plans. Sleep in!"]
+    if alarm or not down:  # with the calendar unreachable, "no early plans" would be a guess
+        lines += ["", f"⏰ Suggested alarm: <b>{alarm:%-I:%M %p}</b> {esc(why)}" if alarm else "😴 No early plans. Sleep in!"]
     rs = [r for r in state["reminders"] if datetime.fromtimestamp(r["due"], TZ).date() == tom]
     if rs:
         lines += ["", "<b>Reminders tomorrow</b>"] + [f"• {datetime.fromtimestamp(r['due'], TZ):%-I:%M %p} {esc(r['text'])}" for r in rs]
@@ -104,4 +109,4 @@ def weekly():
 
 
 def register(app):
-    host.need(globals(), "B", "NAME", "TEMP", "TZ", "daily", "day_events", "event_line", "events_for", "flight_text", "flights", "has_calendar", "journal_week_lines", "location", "nice_when", "one", "send", "state", "tomorrow_weather", "typing", "weather_lines")
+    host.need(globals(), "B", "NAME", "TEMP", "TZ", "calendar_down", "daily", "day_events", "event_line", "events_for", "flight_text", "flights", "has_calendar", "journal_week_lines", "location", "nice_when", "one", "send", "state", "tomorrow_weather", "typing", "weather_lines")
